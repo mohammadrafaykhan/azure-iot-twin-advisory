@@ -1,0 +1,46 @@
+{
+  "siteId": "plant-01",
+  "twins": [
+    {
+      "id": "plant-01",
+      "model": "dtmi:pressline:Site;1",
+      "properties": { "name": "Plant 01", "timeZone": "Asia/Karachi" }
+    },
+    {
+      "id": "line-a",
+      "model": "dtmi:pressline:Line;1",
+      "properties": { "name": "Line A", "targetRatePerHour": 5400, "minimumPresses": 2 }
+    },
+    {
+      "id": "press-01",
+      "model": "dtmi:pressline:Press;1",
+      "properties": { "name": "Press 01", "criticality": "high" }
+    },
+    {
+      "id": "press-02",
+      "model": "dtmi:pressline:Press;1",
+      "properties": { "name": "Press 02", "criticality": "medium" }
+    },
+    {
+      "id": "press-03",
+      "model": "dtmi:pressline:Press;1",
+      "properties": { "name": "Press 03", "criticality": "medium" }
+    },
+    {
+      "id": "storeroom",
+      "model": "dtmi:pressline:Storeroom;1",
+      "properties": {
+        "stock": { "bearing-kit": 1, "coolant-pump": 1 },
+        "leadTimeDays": { "bearing-kit": 3, "coolant-pump": 5 },
+        "kitFor": { "bearing": "bearing-kit", "cooling": "coolant-pump" }
+      }
+    }
+  ],
+  "relationships": [
+    { "source": "plant-01", "name": "hasLine", "target": "line-a" },
+    { "source": "plant-01", "name": "hasStoreroom", "target": "storeroom" },
+    { "source": "line-a", "name": "contains", "target": "press-01" },
+    { "source": "line-a", "name": "contains", "target": "press-02" },
+    { "source": "line-a", "name": "contains", "target": "press-03" }
+  ]
+}

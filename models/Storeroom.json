@@ -1,0 +1,45 @@
+{
+  "@context": "dtmi:dtdl:context;3",
+  "@id": "dtmi:pressline:Storeroom;1",
+  "@type": "Interface",
+  "displayName": "Storeroom",
+  "description": "Spare kits on hand. A kit is reserved by an open advisory and consumed when its work order closes.",
+  "contents": [
+    {
+      "@type": "Property",
+      "name": "stock",
+      "description": "Kits on hand, by kit name.",
+      "schema": {
+        "@type": "Map",
+        "mapKey": { "name": "kit", "schema": "string" },
+        "mapValue": { "name": "count", "schema": "integer" }
+      }
+    },
+    {
+      "@type": "Property",
+      "name": "leadTimeDays",
+      "description": "Days to receive a kit that is out of stock.",
+      "schema": {
+        "@type": "Map",
+        "mapKey": { "name": "kit", "schema": "string" },
+        "mapValue": { "name": "days", "schema": "integer" }
+      }
+    },
+    {
+      "@type": "Property",
+      "name": "kitFor",
+      "description": "The kit each fault mode needs.",
+      "schema": {
+        "@type": "Map",
+        "mapKey": { "name": "faultMode", "schema": "string" },
+        "mapValue": { "name": "kit", "schema": "string" }
+      }
+    },
+    {
+      "@type": "Property",
+      "name": "consumedBy",
+      "description": "Recent work orders that used a kit, so a retried close never takes a second one.",
+      "schema": { "@type": "Array", "elementSchema": "string" }
+    }
+  ]
+}

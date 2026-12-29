@@ -1,0 +1,179 @@
+{
+  "@context": "dtmi:dtdl:context;3",
+  "@id": "dtmi:pressline:Press;1",
+  "@type": "Interface",
+  "displayName": "Press",
+  "description": "A press and its IoT Hub device. The cloud derives condition from telemetry and issues advisories; the press decides what to do with them.",
+  "schemas": [
+    {
+      "@id": "dtmi:pressline:Priority;1",
+      "@type": "Enum",
+      "valueSchema": "string",
+      "enumValues": [
+        { "name": "P1", "enumValue": "P1" },
+        { "name": "P2", "enumValue": "P2" },
+        { "name": "P3", "enumValue": "P3" }
+      ]
+    }
+  ],
+  "contents": [
+    { "@type": "Property", "name": "name", "schema": "string" },
+    {
+      "@type": "Property",
+      "name": "criticality",
+      "schema": {
+        "@type": "Enum",
+        "valueSchema": "string",
+        "enumValues": [
+          { "name": "low", "enumValue": "low" },
+          { "name": "medium", "enumValue": "medium" },
+          { "name": "high", "enumValue": "high" }
+        ]
+      }
+    },
+    {
+      "@type": "Property",
+      "name": "condition",
+      "description": "Health derived from the latest telemetry, with debounce and hysteresis on the band.",
+      "schema": {
+        "@type": "Object",
+        "fields": [
+          { "name": "healthIndex", "schema": "double" },
+          {
+            "name": "band",
+            "schema": {
+              "@type": "Enum",
+              "valueSchema": "string",
+              "enumValues": [
+                { "name": "healthy", "enumValue": "healthy" },
+                { "name": "watch", "enumValue": "watch" },
+                { "name": "act", "enumValue": "act" }
+              ]
+            }
+          },
+          {
+            "name": "indicator",
+            "schema": {
+              "@type": "Enum",
+              "valueSchema": "string",
+              "enumValues": [
+                { "name": "vibration", "enumValue": "vibration" },
+                { "name": "temperature", "enumValue": "temperature" }
+              ]
+            }
+          },
+          { "name": "since", "schema": "dateTime" },
+          { "name": "pendingBand", "schema": "string" },
+          { "name": "pendingCount", "schema": "integer" },
+          { "name": "lastTelemetry", "schema": "dateTime" },
+          { "name": "sequence", "schema": "integer" },
+          { "name": "derate", "schema": "double" },
+          {
+            "name": "readings",
+            "schema": {
+              "@type": "Object",
+              "fields": [
+                { "name": "vibration_mm_s", "schema": "double" },
+                { "name": "temperature_c", "schema": "double" },
+                { "name": "motor_current_a", "schema": "double" },
+                { "name": "rpm", "schema": "double" },
+                { "name": "strokes_per_min", "schema": "double" }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "@type": "Property",
+      "name": "advisory",
+      "description": "The open advisory, if any. The press reports whether it accepted it.",
+      "schema": {
+        "@type": "Object",
+        "fields": [
+          { "name": "id", "schema": "string" },
+          { "name": "revision", "schema": "integer" },
+          { "name": "priority", "schema": "dtmi:pressline:Priority;1" },
+          { "name": "faultMode", "schema": "string" },
+          { "name": "action", "schema": "string" },
+          { "name": "derate", "schema": "double" },
+          { "name": "dueBy", "schema": "dateTime" },
+          { "name": "kit", "schema": "string" },
+          { "name": "parts", "schema": "string" },
+          { "name": "capacityAtRisk", "schema": "boolean" },
+          { "name": "workOrder", "schema": "string" },
+          { "name": "issuedAt", "schema": "dateTime" },
+          { "name": "revisedAt", "schema": "dateTime" },
+          { "name": "deliveredRevision", "schema": "integer" },
+          {
+            "name": "ack",
+            "schema": {
+              "@type": "Object",
+              "fields": [
+                { "name": "revision", "schema": "integer" },
+                {
+                  "name": "state",
+                  "schema": {
+                    "@type": "Enum",
+                    "valueSchema": "string",
+                    "enumValues": [
+                      { "name": "accepted", "enumValue": "accepted" },
+                      { "name": "rejected", "enumValue": "rejected" }
+                    ]
+                  }
+                },
+                { "name": "derate", "schema": "double" },
+                { "name": "reason", "schema": "string" },
+                { "name": "at", "schema": "dateTime" },
+                { "name": "receivedAt", "schema": "dateTime" }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "@type": "Property",
+      "name": "lastMaintenance",
+      "schema": {
+        "@type": "Object",
+        "fields": [
+          { "name": "at", "schema": "dateTime" },
+          { "name": "workOrder", "schema": "string" }
+        ]
+      }
+    },
+    {
+      "@type": "Property",
+      "name": "lastAdvisory",
+      "description": "The most recent resolved advisory, for history and timings.",
+      "schema": {
+        "@type": "Object",
+        "fields": [
+          { "name": "id", "schema": "string" },
+          { "name": "priority", "schema": "dtmi:pressline:Priority;1" },
+          { "name": "workOrder", "schema": "string" },
+          { "name": "issuedAt", "schema": "dateTime" },
+          { "name": "revision", "schema": "integer" },
+          { "name": "revisedAt", "schema": "dateTime" },
+          { "name": "acknowledgedAt", "schema": "dateTime" },
+          { "name": "maintainedAt", "schema": "dateTime" },
+          { "name": "resolvedAt", "schema": "dateTime" }
+        ]
+      }
+    },
+    { "@type": "Telemetry", "name": "vibration_mm_s", "description": "RMS vibration velocity, mm/s.", "schema": "double" },
+    { "@type": "Telemetry", "name": "temperature_c", "description": "Bearing housing temperature, degrees Celsius.", "schema": "double" },
+    { "@type": "Telemetry", "name": "motor_current_a", "description": "Main motor current, amperes.", "schema": "double" },
+    { "@type": "Telemetry", "name": "rpm", "description": "Flywheel speed.", "schema": "double" },
+    { "@type": "Telemetry", "name": "strokes_per_min", "description": "Production rate.", "schema": "double" },
+    {
+      "@type": "Command",
+      "name": "CompleteMaintenance",
+      "description": "Sent by the technician's tool when the work is done; the press resets its wear model.",
+      "request": { "name": "workOrder", "schema": "string" },
+      "response": { "name": "completedAt", "schema": "dateTime" }
+    },
+    { "@type": "Relationship", "name": "hasWorkOrder", "target": "dtmi:pressline:WorkOrder;1" }
+  ]
+}

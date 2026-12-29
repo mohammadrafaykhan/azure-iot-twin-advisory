@@ -1,0 +1,26 @@
+{
+  "@context": "dtmi:dtdl:context;3",
+  "@id": "dtmi:pressline:Line;1",
+  "@type": "Interface",
+  "displayName": "Production line",
+  "description": "Presses working in parallel. The line meets its target while at least minimumPresses can run.",
+  "contents": [
+    { "@type": "Property", "name": "name", "schema": "string" },
+    { "@type": "Property", "name": "targetRatePerHour", "schema": "integer" },
+    { "@type": "Property", "name": "minimumPresses", "schema": "integer" },
+    {
+      "@type": "Property",
+      "name": "status",
+      "description": "Derived by the advisor from the presses' twins.",
+      "schema": {
+        "@type": "Object",
+        "fields": [
+          { "name": "availablePresses", "schema": "integer" },
+          { "name": "capacityAtRisk", "schema": "boolean" },
+          { "name": "updatedAt", "schema": "dateTime" }
+        ]
+      }
+    },
+    { "@type": "Relationship", "name": "contains", "target": "dtmi:pressline:Press;1" }
+  ]
+}

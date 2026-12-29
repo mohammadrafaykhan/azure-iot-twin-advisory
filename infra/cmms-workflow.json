@@ -1,0 +1,260 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "tableEndpoint": { "type": "String" },
+    "tableName": { "type": "String", "defaultValue": "workorders" }
+  },
+  "triggers": {
+    "manual": {
+      "type": "Request",
+      "kind": "Http",
+      "operationOptions": "EnableSchemaValidation",
+      "inputs": {
+        "method": "POST",
+        "schema": {
+          "type": "object",
+          "required": ["action", "siteId", "advisoryId", "pressId", "priority", "revision"],
+          "properties": {
+            "action": { "type": "string", "enum": ["open", "update", "close"] },
+            "siteId": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "advisoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "pressId": { "type": "string" },
+            "priority": { "type": "string", "enum": ["P1", "P2", "P3"] },
+            "faultMode": { "type": "string" },
+            "summary": { "type": "string" },
+            "kit": { "type": "string" },
+            "parts": { "type": "string" },
+            "dueBy": { "type": "string" },
+            "revision": { "type": "integer" },
+            "resolution": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "actions": {
+    "Entity": {
+      "type": "Compose",
+      "runAfter": {},
+      "inputs": "@{parameters('tableEndpoint')}@{parameters('tableName')}(PartitionKey='@{uriComponent(replace(triggerBody()?['siteId'], '''', ''''''))}',RowKey='@{uriComponent(replace(triggerBody()?['advisoryId'], '''', ''''''))}')"
+    },
+    "Find": {
+      "type": "Http",
+      "runAfter": { "Entity": ["Succeeded"] },
+      "inputs": {
+        "method": "GET",
+        "uri": "@{outputs('Entity')}",
+        "headers": { "Accept": "application/json;odata=nometadata", "x-ms-version": "2019-02-02" },
+        "authentication": { "type": "ManagedServiceIdentity", "audience": "https://storage.azure.com/" }
+      }
+    },
+    "Route": {
+      "type": "Switch",
+      "runAfter": { "Find": ["Succeeded", "Failed"] },
+      "expression": "@triggerBody()?['action']",
+      "cases": {
+        "Open": {
+          "case": "open",
+          "actions": {
+            "Open_unless_filed": {
+              "type": "If",
+              "runAfter": {},
+              "expression": { "and": [{ "equals": ["@outputs('Find')?['statusCode']", 200] }] },
+              "actions": {
+                "Already_filed": {
+                  "type": "Response",
+                  "kind": "Http",
+                  "runAfter": {},
+                  "inputs": {
+                    "statusCode": 200,
+                    "headers": { "Content-Type": "application/json" },
+                    "body": {
+                      "workOrder": "@body('Find')?['WorkOrder']",
+                      "status": "@body('Find')?['Status']",
+                      "created": false
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Number": {
+                    "type": "Compose",
+                    "runAfter": {},
+                    "inputs": "@concat('WO-', formatDateTime(utcNow(), 'yyMMdd'), '-', toUpper(substring(replace(guid(), '-', ''), 0, 5)))"
+                  },
+                  "Insert": {
+                    "type": "Http",
+                    "runAfter": { "Number": ["Succeeded"] },
+                    "inputs": {
+                      "method": "POST",
+                      "uri": "@{parameters('tableEndpoint')}@{parameters('tableName')}",
+                      "headers": {
+                        "Accept": "application/json;odata=nometadata",
+                        "Content-Type": "application/json",
+                        "Prefer": "return-no-content",
+                        "x-ms-version": "2019-02-02"
+                      },
+                      "body": {
+                        "PartitionKey": "@{triggerBody()?['siteId']}",
+                        "RowKey": "@{triggerBody()?['advisoryId']}",
+                        "WorkOrder": "@{outputs('Number')}",
+                        "Status": "open",
+                        "PressId": "@{triggerBody()?['pressId']}",
+                        "Priority": "@{triggerBody()?['priority']}",
+                        "FaultMode": "@{triggerBody()?['faultMode']}",
+                        "Summary": "@{triggerBody()?['summary']}",
+                        "Kit": "@{triggerBody()?['kit']}",
+                        "Parts": "@{triggerBody()?['parts']}",
+                        "DueBy": "@{triggerBody()?['dueBy']}",
+                        "Revision": "@triggerBody()?['revision']",
+                        "OpenedAt": "@{utcNow()}"
+                      },
+                      "authentication": { "type": "ManagedServiceIdentity", "audience": "https://storage.azure.com/" }
+                    }
+                  },
+                  "Filed": {
+                    "type": "Response",
+                    "kind": "Http",
+                    "runAfter": { "Insert": ["Succeeded"] },
+                    "inputs": {
+                      "statusCode": 201,
+                      "headers": { "Content-Type": "application/json" },
+                      "body": { "workOrder": "@{outputs('Number')}", "status": "open", "created": true }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Update": {
+          "case": "update",
+          "actions": {
+            "Update_if_filed": {
+              "type": "If",
+              "runAfter": {},
+              "expression": { "and": [{ "equals": ["@outputs('Find')?['statusCode']", 200] }] },
+              "actions": {
+                "Merge_update": {
+                  "type": "Http",
+                  "runAfter": {},
+                  "inputs": {
+                    "method": "PATCH",
+                    "uri": "@{outputs('Entity')}",
+                    "headers": {
+                      "Accept": "application/json;odata=nometadata",
+                      "Content-Type": "application/json",
+                      "If-Match": "*",
+                      "x-ms-version": "2019-02-02"
+                    },
+                    "body": {
+                      "Priority": "@{triggerBody()?['priority']}",
+                      "Summary": "@{triggerBody()?['summary']}",
+                      "Kit": "@{triggerBody()?['kit']}",
+                      "Parts": "@{triggerBody()?['parts']}",
+                      "DueBy": "@{triggerBody()?['dueBy']}",
+                      "Revision": "@triggerBody()?['revision']",
+                      "UpdatedAt": "@{utcNow()}"
+                    },
+                    "authentication": { "type": "ManagedServiceIdentity", "audience": "https://storage.azure.com/" }
+                  }
+                },
+                "Updated": {
+                  "type": "Response",
+                  "kind": "Http",
+                  "runAfter": { "Merge_update": ["Succeeded"] },
+                  "inputs": {
+                    "statusCode": 200,
+                    "headers": { "Content-Type": "application/json" },
+                    "body": { "workOrder": "@body('Find')?['WorkOrder']", "status": "@body('Find')?['Status']" }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Update_not_filed": {
+                    "type": "Response",
+                    "kind": "Http",
+                    "runAfter": {},
+                    "inputs": { "statusCode": 404, "body": { "error": "no work order for this advisory" } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Close": {
+          "case": "close",
+          "actions": {
+            "Close_if_filed": {
+              "type": "If",
+              "runAfter": {},
+              "expression": { "and": [{ "equals": ["@outputs('Find')?['statusCode']", 200] }] },
+              "actions": {
+                "Merge_close": {
+                  "type": "Http",
+                  "runAfter": {},
+                  "inputs": {
+                    "method": "PATCH",
+                    "uri": "@{outputs('Entity')}",
+                    "headers": {
+                      "Accept": "application/json;odata=nometadata",
+                      "Content-Type": "application/json",
+                      "If-Match": "*",
+                      "x-ms-version": "2019-02-02"
+                    },
+                    "body": {
+                      "Status": "closed",
+                      "Resolution": "@{triggerBody()?['resolution']}",
+                      "ClosedAt": "@{coalesce(body('Find')?['ClosedAt'], utcNow())}"
+                    },
+                    "authentication": { "type": "ManagedServiceIdentity", "audience": "https://storage.azure.com/" }
+                  }
+                },
+                "Closed": {
+                  "type": "Response",
+                  "kind": "Http",
+                  "runAfter": { "Merge_close": ["Succeeded"] },
+                  "inputs": {
+                    "statusCode": 200,
+                    "headers": { "Content-Type": "application/json" },
+                    "body": { "workOrder": "@body('Find')?['WorkOrder']", "status": "closed" }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Close_not_filed": {
+                    "type": "Response",
+                    "kind": "Http",
+                    "runAfter": {},
+                    "inputs": { "statusCode": 404, "body": { "error": "no work order for this advisory" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "default": {
+        "actions": {
+          "Unknown_action": {
+            "type": "Response",
+            "kind": "Http",
+            "runAfter": {},
+            "inputs": { "statusCode": 400, "body": { "error": "action must be open, update or close" } }
+          }
+        }
+      }
+    },
+    "Store_failed": {
+      "type": "Response",
+      "kind": "Http",
+      "runAfter": { "Route": ["Failed", "TimedOut"] },
+      "inputs": { "statusCode": 502, "body": { "error": "the work order store did not accept the request" } }
+    }
+  },
+  "outputs": {}
+}

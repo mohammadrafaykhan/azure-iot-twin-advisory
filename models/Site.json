@@ -1,0 +1,13 @@
+{
+  "@context": "dtmi:dtdl:context;3",
+  "@id": "dtmi:pressline:Site;1",
+  "@type": "Interface",
+  "displayName": "Site",
+  "description": "A plant. Owns its production lines and the storeroom that supplies them.",
+  "contents": [
+    { "@type": "Property", "name": "name", "schema": "string" },
+    { "@type": "Property", "name": "timeZone", "schema": "string" },
+    { "@type": "Relationship", "name": "hasLine", "target": "dtmi:pressline:Line;1" },
+    { "@type": "Relationship", "name": "hasStoreroom", "target": "dtmi:pressline:Storeroom;1", "maxMultiplicity": 1 }
+  ]
+}

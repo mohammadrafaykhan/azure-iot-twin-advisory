@@ -1,0 +1,54 @@
+{
+  "@context": "dtmi:dtdl:context;3",
+  "@id": "dtmi:pressline:WorkOrder;1",
+  "@type": "Interface",
+  "displayName": "Work order",
+  "description": "Mirror of a maintenance-system work order, linked from the press it is for.",
+  "contents": [
+    { "@type": "Property", "name": "number", "schema": "string" },
+    {
+      "@type": "Property",
+      "name": "status",
+      "schema": {
+        "@type": "Enum",
+        "valueSchema": "string",
+        "enumValues": [
+          { "name": "open", "enumValue": "open" },
+          { "name": "closed", "enumValue": "closed" }
+        ]
+      }
+    },
+    {
+      "@type": "Property",
+      "name": "priority",
+      "schema": {
+        "@type": "Enum",
+        "valueSchema": "string",
+        "enumValues": [
+          { "name": "P1", "enumValue": "P1" },
+          { "name": "P2", "enumValue": "P2" },
+          { "name": "P3", "enumValue": "P3" }
+        ]
+      }
+    },
+    { "@type": "Property", "name": "pressId", "schema": "string" },
+    { "@type": "Property", "name": "advisoryId", "schema": "string" },
+    { "@type": "Property", "name": "faultMode", "schema": "string" },
+    { "@type": "Property", "name": "kit", "schema": "string" },
+    {
+      "@type": "Property",
+      "name": "parts",
+      "schema": {
+        "@type": "Enum",
+        "valueSchema": "string",
+        "enumValues": [
+          { "name": "reserved", "enumValue": "reserved" },
+          { "name": "order", "enumValue": "order" },
+          { "name": "none", "enumValue": "none" }
+        ]
+      }
+    },
+    { "@type": "Property", "name": "openedAt", "schema": "dateTime" },
+    { "@type": "Property", "name": "closedAt", "schema": "dateTime" }
+  ]
+}
